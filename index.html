@@ -317,6 +317,7 @@ button.own-on{background:light-dark(#2e7d32,#5fbf6a);border-color:light-dark(#2e
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const APP_V='v14 (2026-12-15)';
 const LS='novelpad.v1', LSET='novelpad.settings';
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -488,7 +489,17 @@ function openSettings(){
   <div class="col"><button id="bk">전체 백업 저장</button><label class="tiny">백업 불러오기 <input type="file" id="rs" accept=".json,application/json"></label>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="bkRem" style="width:22px;height:22px" ${set.bkRemind===false?'':'checked'}> 7일 넘게 백업하지 않으면 목록 화면에서 알려 주기</label></div>
   <h3>보관함</h3><div class="col"><button id="sTrash">휴지통</button><button id="sFb">피드백 저장함</button></div>
+  <h3>앱 버전</h3><p class="tiny" style="margin-top:0">지금 쓰는 버전: <b>${APP_V}</b></p><button id="upd" style="width:100%">새 버전 확인</button>
   <p></p><button class="main" data-close style="width:100%">닫기</button>`);
+  $('#upd').onclick=async()=>{
+    if(!('serviceWorker' in navigator)){toast('이 화면에서는 확인할 수 없어요');return}
+    toast('확인하는 중…');flush();
+    try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();
+      const w=r&&(r.installing||r.waiting);
+      if(w){toast('새 버전을 받는 중이에요. 잠시 뒤 다시 열려요');setTimeout(()=>location.reload(),8000)}
+      else{location.reload()}
+    }catch(e){location.reload()}
+  };
   document.querySelectorAll('.dlg .seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=s.dataset.k;set[k]=(k==='fs'||k==='lh'||k==='brk')?Number(b.dataset.v):b.dataset.v;s.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));applySet();if(k==='spine')renderList();if(k==='brk')brkReset()}));
   $('#penIn').oninput=e=>{set.author=e.target.value.trim();applySet()};
   if(tts){
@@ -1541,7 +1552,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.n
 purgeTrash();renderList();
 // 앱을 켜면 잠시 뒤 쉬는 틈에 사전을 미리 준비해요. 첫 교정이 빨라져요.
 warmUp(2500);
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('./sw.js').then(r=>{r.update().catch(()=>{})}).catch(()=>{});
+  // 새 버전이 준비되면: 목록 화면이면 바로 새로 열고, 글을 쓰는 중이면 알려만 줘요
+  let hadCtl=!!navigator.serviceWorker.controller,reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl){hadCtl=true;return}if(reloaded)return;flush();
+    if(!$('#vList').classList.contains('hidden')&&!$('#layer').innerHTML){reloaded=true;location.reload()}else toast('새 버전이 준비됐어요. 앱을 닫았다 열면 바뀌어요')});
+}
 }
 </script>
 </body>
