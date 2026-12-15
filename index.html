@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d6670">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
@@ -25,6 +25,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-tone=dark]{color-scheme:dark}:root[data-tone=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
+html,body{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--font),"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;letter-spacing:.01em;word-break:keep-all}
 button,input,textarea,select{font:inherit;color:inherit}
 button{min-height:48px;border:0;border-radius:14px;padding:0 18px;background:var(--paper);border:2px solid var(--line);cursor:pointer;font-weight:700;font-size:17px}
@@ -35,6 +36,7 @@ button:disabled{opacity:.5}
 header{position:sticky;top:0;padding-top:max(10px,env(safe-area-inset-top))!important;z-index:5;background:var(--bg);border-bottom:2px solid var(--line);display:flex;align-items:center;gap:8px;padding:10px 14px;min-height:66px}
 header h1{font-size:22px;margin:0;flex:1;font-weight:800;line-height:1.2}
 #editHead{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vEdit header .icon{padding:0 8px;min-width:42px}
 .wrap{max-width:760px;margin:0 auto;padding:16px 14px 120px}
 .hidden{display:none!important}
 svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
@@ -205,6 +207,10 @@ button.own-on{background:light-dark(#2e7d32,#5fbf6a);border-color:light-dark(#2e
 .toc .tiny{font-weight:400}
 .rnav{display:flex;gap:8px;margin-top:14px}.rnav button{flex:1;font-size:16px;padding:0 8px}
 .rchap{font-size:20px;text-align:center;margin:18px 0 0;color:var(--acc)}
+.swr{position:relative;overflow:hidden;border-radius:18px;margin-bottom:12px}
+.swr .swc{position:relative;margin:0;transition:transform .2s;background:var(--paper)}
+.swr .swdel{position:absolute;right:0;top:0;bottom:0;width:88px;min-height:0;border:0;border-radius:0;background:var(--err);color:#fff;font-weight:800}
+.toc .swr{border-radius:14px;margin:6px 0}.toc .swr .trow2{margin:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -235,6 +241,8 @@ button.own-on{background:light-dark(#2e7d32,#5fbf6a);border-color:light-dark(#2e
   <header>
     <button class="ghost icon" id="btnBack" aria-label="목록으로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <h1 id="editHead">글쓰기</h1>
+    <button class="ghost icon" id="btnUndo" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="ghost icon" id="btnRedo" aria-label="다시 하기" hidden><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <button class="ghost icon" id="btnRead" aria-label="읽기 모드와 댓글"><svg viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg></button>
     <button class="ghost plan" id="btnPlan" aria-label="작품 설정"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></svg> 설정</button>
     <button class="ghost icon" id="btnMore" aria-label="내보내기와 더보기"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
@@ -317,7 +325,30 @@ button.own-on{background:light-dark(#2e7d32,#5fbf6a);border-color:light-dark(#2e
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_V='v14 (2026-12-15)';
+const APP_V='v16 (2026-12-15)';
+// 업데이트 내역: 새 버전이 열리면 한 번 보여 주고, 설정 → 앱 버전에서 언제든 다시 볼 수 있어요
+const CHANGES=[
+ [16,'2026. 12. 15.',['목록의 작품이나 목차의 장을 왼쪽으로 밀면 삭제 버튼이 나와요.','읽기 모드 목차 아래에서 모든 댓글을 어느 장에 달렸는지와 함께 볼 수 있어요.','되돌리기: 글쓰기 화면 위쪽 ↶ 버튼으로 방금 쓴 것을 되돌려요. 되돌린 뒤에는 ↷로 다시 할 수 있어요.','프롤로그·에필로그는 번호 없이 따로 된 장이 돼요.','목차에서 커서 위치에서 장 나누기, 앞으로·뒤로 순서 바꾸기를 할 수 있어요.','화면을 두 번 눌러도 커지지 않아요.','업데이트하면 새로워진 점을 이렇게 알려 줘요. 설정 → 앱 버전 → 업데이트 내역에서 다시 볼 수 있어요.']],
+ [14,'2026. 12. 15.',['새 버전으로 더 빨리 바뀌어요.','설정 맨 아래에서 앱 버전을 보고, 새 버전을 확인할 수 있어요.']],
+ [13,'2026. 12. 15.',['장으로 나누어 쓰기: 더보기 → 장으로 나누어 쓰기. 제목 아래 줄에서 장을 넘기고 +로 새 장을 만들어요.','읽기 모드에 목차가 생기고, 댓글은 장마다 달려요.']],
+ [12,'2026. 12. 15.',['쉬어 가기 알림: 30분마다 잠깐 쉬어 가라고 알려 줘요(설정에서 바꾸기).','교정 카드에서 단어를 국어사전에서 찾아볼 수 있어요.','작가명(필명)과 집필 기간: 더보기 → 작품 정보.']],
+ [11,'2026. 12. 15.',['교정 결과에서 밑줄 없는 단어도 눌러서 직접 고칠 수 있어요.','고친 글로 다시 교정하기 버튼이 생겼어요.','직접 고쳐 쓰면 이걸로 고치기 버튼이 초록색으로 바뀌어요.']],
+ [10,'2026. 12. 15.',['글 중간을 고칠 때 화면이 맨 위로 튀지 않아요.']],
+ [9,'2026. 12. 15.',['직접 고쳐 쓰기가 아이폰에서도 잘 적용돼요.']],
+ [8,'2026. 12. 14.',['책장 보기와 정렬, 표지 고르기, 시리즈.','읽기 모드와 댓글, 피드백 저장함, 휴지통, 이전 버전.','인물 관계도, 읽어 주기 목소리 고르기, 맞춤법 교정이 더 정확해졌어요.']]
+];
+const APP_VN=CHANGES[0][0];
+const chgHTML=list=>list.map(([v,d,items])=>`<h3 style="margin:14px 0 4px">v${v} <span class="tiny">${d}</span></h3><ul style="margin:0;padding-left:20px;line-height:1.8">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('');
+function openChanges(){dialog(`<h2>업데이트 내역</h2>${chgHTML(CHANGES)}<p></p><button class="main" data-close style="width:100%">닫기</button>`)}
+function whatsNew(){
+  const seen=Number(set.seenV)||0;
+  if(seen>=APP_VN)return;
+  const isNewUser=!Object.keys(stories).length;
+  set.seenV=APP_VN;applySet();
+  if(isNewUser)return;
+  const fresh=CHANGES.filter(c=>c[0]>seen).slice(0,seen?99:4);
+  dialog(`<h2>새로워진 점</h2><p class="tiny" style="margin-top:0">앱이 v${APP_VN}(으)로 업데이트됐어요.</p>${chgHTML(fresh.slice(0,4))}${fresh.length>4?'<p class="tiny">더 지난 내용은 설정 → 앱 버전 → 업데이트 내역에서 볼 수 있어요.</p>':''}<p></p><button class="main" data-close style="width:100%">확인</button>`);
+}
 const LS='novelpad.v1', LSET='novelpad.settings';
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -359,6 +390,8 @@ $('#list').addEventListener('click',e=>{const b=e.target.closest('.card,.spine,.
 $('#viewSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set.view=b.dataset.v;applySet();renderList()});
 $('#sortBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set.sort=b.dataset.s;applySet();renderList()});
 $('#btnTrash').onclick=()=>openTrash();
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-swdel]');if(!b)return;e.stopPropagation();const s=stories[b.dataset.swdel];if(!s)return;
+  confirmDel(`'${esc(s.title||'제목 없음')}'을(를) 휴지통으로 옮겨요. ${TRASH_DAYS}일 안에는 목록 아래 '휴지통'에서 되살릴 수 있어요.`,()=>{trashStory(s);renderList();toast('휴지통으로 옮겼어요')})},true);
 $('#btnFbAll').onclick=()=>openAllFb();
 $('#btnRead').onclick=()=>openRead(cur.id,'vEdit');
 
@@ -368,7 +401,7 @@ $('#btnNew').onclick=()=>{const t=Date.now();const s={id:newId(),title:'',body:'
 function planLabel(){const l=$('#planLabel');if(l)l.textContent=hasPlan(cur&&cur.plan)?'작품 설정 보기':'작품 설정 (인물·배경·플롯)'}
 function openStory(id){
   cur=stories[id];if(!cur)return;
-  $('#title').value=cur.title;$('#body').value=curText();chBarDraw();
+  $('#title').value=cur.title;$('#body').value=curText();chBarDraw();uReset();
   updMeta();planLabel();namesBar();show('vEdit');grow();
   snapshot(cur);warmUp();
 }
@@ -489,8 +522,9 @@ function openSettings(){
   <div class="col"><button id="bk">전체 백업 저장</button><label class="tiny">백업 불러오기 <input type="file" id="rs" accept=".json,application/json"></label>
   <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="bkRem" style="width:22px;height:22px" ${set.bkRemind===false?'':'checked'}> 7일 넘게 백업하지 않으면 목록 화면에서 알려 주기</label></div>
   <h3>보관함</h3><div class="col"><button id="sTrash">휴지통</button><button id="sFb">피드백 저장함</button></div>
-  <h3>앱 버전</h3><p class="tiny" style="margin-top:0">지금 쓰는 버전: <b>${APP_V}</b></p><button id="upd" style="width:100%">새 버전 확인</button>
+  <h3>앱 버전</h3><p class="tiny" style="margin-top:0">지금 쓰는 버전: <b>${APP_V}</b></p><div class="row"><button id="chg">업데이트 내역</button><button id="upd">새 버전 확인</button></div>
   <p></p><button class="main" data-close style="width:100%">닫기</button>`);
+  $('#chg').onclick=openChanges;
   $('#upd').onclick=async()=>{
     if(!('serviceWorker' in navigator)){toast('이 화면에서는 확인할 수 없어요');return}
     toast('확인하는 중…');flush();
@@ -1301,7 +1335,10 @@ function openRead(id,from,chi){
   // 장이 있는 작품: 먼저 목차, 장을 누르면 그 장만
   if(chs&&chi==null){
     const cn=c=>(s.comments||[]).filter(x=>x.ch===c.id||(!x.ch&&c===chs[0])).length;
-    $('#readBody').innerHTML=`<div class="rbook">${head}<h2 style="font-size:18px;margin:18px 0 6px">목차</h2><div class="toc">${chs.map((c,i)=>`<button class="trow2" data-rc="${i}"><span>${esc(chLabel(s,i))}</span><span class="tiny">${c.body.replace(/\s/g,'').length.toLocaleString()}자${cn(c)?' · 댓글 '+cn(c):''}</span></button>`).join('')}</div></div>`;
+    $('#readBody').innerHTML=`<div class="rbook">${head}<h2 style="font-size:18px;margin:18px 0 6px">목차</h2><div class="toc">${chs.map((c,i)=>`<button class="trow2" data-rc="${i}"><span>${esc(chLabel(s,i))}</span><span class="tiny">${c.body.replace(/\s/g,'').length.toLocaleString()}자${cn(c)?' · 댓글 '+cn(c):''}</span></button>`).join('')}</div></div>
+     ${(()=>{const all=(s.comments||[]).map(x=>{let k=chs.findIndex(c=>c.id===x.ch);if(k<0)k=0;return [x,k]}).sort((a,b)=>b[0].t-a[0].t);
+       return `<div class="cmt"><h2>모든 댓글 <span class="tiny">${all.length}</span></h2>${all.length?'<p class="tiny" style="margin-top:-4px">누르면 그 장으로 가요.</p>':'<p class="tiny">아직 댓글이 없어요. 장을 열고 맨 아래에서 달 수 있어요.</p>'}
+       ${all.map(([x,k])=>`<button class="cone" data-rc="${k}" style="display:block;width:100%;text-align:left;font-weight:400;min-height:0"><div class="chd"><span class="chip" style="padding:2px 10px;font-size:14px;font-weight:700;color:var(--acc)">${esc(chLabel(s,k))}</span><b>${esc(x.nick)}</b><span class="tiny">${fmtD(x.t)}</span></div><div class="ctx">${esc(x.text)}</div></button>`).join('')}</div>`})()}`;
     document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{openRead(s.id,null,+b.dataset.rc);window.scrollTo(0,0)});
     show('vRead');return;
   }
@@ -1311,7 +1348,7 @@ function openRead(id,from,chi){
   const nav=chs?`<div class="rnav"><button id="rPrev" ${chi>0?'':'disabled'}>‹ 이전 장</button><button id="rToc">목차</button><button id="rNext" class="main" ${chi<chs.length-1?'':'disabled'}>다음 장 ›</button></div>`:'';
   $('#readBody').innerHTML=`<div class="rbook">${chi?'':head}${c?`<h2 class="rchap">${esc(chLabel(s,chi))}</h2>`:''}
    <div class="rtext">${paraHTML(c?c.body:s.body)}</div>${nav}</div>
-   <div class="cmt"><h2>댓글 <span class="tiny">${cs.length}</span></h2>
+   <div class="cmt"><h2>${c?esc(chLabel(s,chi))+' ':''}댓글 <span class="tiny">${cs.length}</span></h2>
    ${cs.map(x=>`<div class="cone"><div class="chd"><b>${esc(x.nick)}</b><span class="tiny">${fmtD(x.t)}</span><button class="ghost cdel" data-cdel="${esc(x.id)}" aria-label="댓글 삭제">삭제</button></div><div class="ctx">${esc(x.text)}</div></div>`).join('')||'<p class="tiny">첫 댓글을 남겨 보세요.</p>'}
    <div class="cform"><input id="cNick" placeholder="닉네임" maxlength="20" autocomplete="off"><textarea id="cText" placeholder="댓글을 남겨 주세요"></textarea><button class="main" id="cGo">댓글 달기</button></div></div>`;
   const again=()=>openRead(s.id,null,chs?chi:undefined);
@@ -1326,7 +1363,9 @@ function openRead(id,from,chi){
 // 그래서 목록 글자 수, 내보내기, 백업, 원고 분석은 예전처럼 body를 그대로 써요.
 const hasCh=s=>!!(s&&Array.isArray(s.chapters)&&s.chapters.length);
 const chUnit=s=>s.chUnit||'장';
-const chLabel=(s,i)=>`${i+1}${chUnit(s)}`+((s.chapters[i].title||'').trim()?' '+s.chapters[i].title.trim():'');
+// 프롤로그·에필로그처럼 번호 없는 장(sp)은 이름만 쓰고, 번호는 나머지 장끼리 세요
+const chNum=(s,i)=>s.chapters.slice(0,i+1).filter(c=>!c.sp).length;
+const chLabel=(s,i)=>{const c=s.chapters[i],t=(c.title||'').trim();return c.sp?(t||'프롤로그'):`${chNum(s,i)}${chUnit(s)}`+(t?' '+t:'')};
 const joinCh=s=>s.chapters.map((c,i)=>chLabel(s,i)+'\n\n'+c.body.replace(/\s+$/,'')).join('\n\n\n');
 const chTotal=s=>s.chapters.reduce((a,c)=>a+c.body.length,0);
 const curIdx=()=>Math.max(0,Math.min(cur.chi||0,cur.chapters.length-1));
@@ -1334,17 +1373,20 @@ function curText(){return hasCh(cur)?cur.chapters[curIdx()].body:cur.body}
 function setCurText(t){if(hasCh(cur)){cur.chapters[curIdx()].body=t;cur.body=joinCh(cur)}else cur.body=t}
 const newCh=(title,body)=>({id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:title||'',body:body||''});
 // '1장', '제2장', '3화', '4장. 제목' 같은 줄을 장의 시작으로 봐요
+const SP_RE=/^[ \t]*(프롤로그|에필로그|서장|종장|외전|번외|작가의 말)(?![가-힣])[ \t]*[.:)\-–—]?[ \t]*(.{0,30})$/;
 const CH_RE=/^[ \t]*(?:제[ \t]*)?(\d{1,3})[ \t]*(장|화)(?![가-힣])[ \t]*[.:)\-–—]?[ \t]*(.{0,40})$/;
 function splitByHeads(body){
   const lines=body.split('\n');const heads=[];
-  lines.forEach((l,i)=>{const m=CH_RE.exec(l);if(m)heads.push({i,unit:m[2],title:m[3].trim()})});
+  lines.forEach((l,i)=>{const m=CH_RE.exec(l);if(m){heads.push({i,unit:m[2],title:m[3].trim()});return}const p=SP_RE.exec(l);if(p)heads.push({i,sp:true,title:l.trim()})});
   if(!heads.length)return null;
+  const unit=(heads.find(h=>h.unit)||{unit:'장'}).unit;
   const out=[];const pre=lines.slice(0,heads[0].i).join('\n').trim();
-  heads.forEach((h,k)=>{const end=k+1<heads.length?heads[k+1].i:lines.length;out.push(newCh(h.title,lines.slice(h.i+1,end).join('\n').replace(/^\n+|\s+$/g,'')))});
-  if(pre)out[0].body=pre+'\n\n'+out[0].body;
-  return {chs:out,unit:heads[0].unit};
+  heads.forEach((h,k)=>{const end=k+1<heads.length?heads[k+1].i:lines.length;const c=newCh(h.title,lines.slice(h.i+1,end).join('\n').replace(/^\n+|\s+$/g,''));if(h.sp)c.sp=true;out.push(c)});
+  // 첫 장 머리줄 앞에 쓴 글은 따로 '프롤로그'로 둬요
+  if(pre){const c=newCh('프롤로그',pre);c.sp=true;out.unshift(c)}
+  return {chs:out,unit};
 }
-function chGo(i){flush();cur.chi=Math.max(0,Math.min(i,cur.chapters.length-1));persist();$('#body').value=curText();chBarDraw();updMeta();grow();window.scrollTo(0,0)}
+function chGo(i){flush();cur.chi=Math.max(0,Math.min(i,cur.chapters.length-1));persist();$('#body').value=curText();chBarDraw();uReset();updMeta();grow();window.scrollTo(0,0)}
 function chBarDraw(){
   const bar=$('#chBar');if(!bar||!cur)return;
   if(!hasCh(cur)){bar.hidden=true;return}
@@ -1355,13 +1397,65 @@ function chBarDraw(){
   $('#body').placeholder=`${chLabel(cur,i)} 본문`;
 }
 $('#chPrev').onclick=()=>chGo(curIdx()-1);
+let lastCaret=0;
+['keyup','click','select','blur','input'].forEach(ev=>$('#body').addEventListener(ev,()=>{lastCaret=$('#body').selectionStart||0}));
+
+/* ---------- 44. 왼쪽으로 밀어서 삭제 (목록, 목차) ---------- */
+(function(){
+  const W=88;let st=null;
+  const closeAll=ex=>document.querySelectorAll('.swr.open').forEach(r=>{if(r!==ex){r.classList.remove('open');r.querySelector('.swc').style.transform=''}});
+  document.addEventListener('touchstart',e=>{
+    const r=e.target.closest('.swr');
+    if(!r){closeAll();st=null;return}
+    if(e.target.closest('.swdel')){st=null;return}
+    closeAll(r);
+    st={r,c:r.querySelector('.swc'),x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,lock:null,open:r.classList.contains('open')};
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!st)return;const dx=e.touches[0].clientX-st.x,dy=e.touches[0].clientY-st.y;
+    if(st.lock===null&&(Math.abs(dx)>10||Math.abs(dy)>10))st.lock=Math.abs(dx)>Math.abs(dy)*1.3;
+    if(!st.lock)return;
+    st.dx=dx;const t=Math.min(0,Math.max(-W-20,(st.open?-W:0)+dx));
+    st.c.style.transition='none';st.c.style.transform=`translateX(${t}px)`;
+  },{passive:true});
+  document.addEventListener('touchend',()=>{
+    if(!st)return;const s0=st;st=null;
+    if(!s0.lock){if(s0.open){s0.r.classList.remove('open');s0.c.style.transform='';s0.r.dataset.sw=Date.now()}return}
+    const open=(s0.open?-W:0)+s0.dx<-W/2;
+    s0.c.style.transition='';s0.c.style.transform=open?`translateX(${-W}px)`:'';
+    s0.r.classList.toggle('open',open);s0.r.dataset.sw=Date.now();
+  });
+  // 밀던 손가락을 뗄 때 카드가 열리지 않게
+  document.addEventListener('click',e=>{const r=e.target.closest('.swr');if(r&&!e.target.closest('.swdel')&&Date.now()-(+r.dataset.sw||0)<450){e.preventDefault();e.stopPropagation()}},true);
+})();
+
+/* ---------- 42. 되돌리기 · 다시 하기 ---------- */
+// 쓰다가 잠깐 멈출 때마다 한 칸씩 기억해요. 장을 바꾸거나 교정한 뒤에는 처음부터 다시 기억해요.
+let undoS=[],redoS=[],uBase=null,uT=0;
+function uDraw(){const u=$('#btnUndo'),r=$('#btnRedo');if(!u)return;u.disabled=!undoS.length&&!uT;r.hidden=!redoS.length}
+function uReset(){undoS=[];redoS=[];clearTimeout(uT);uT=0;uBase=$('#body').value;uDraw()}
+function uSettle(){if(uT){clearTimeout(uT);uT=0;uBase=$('#body').value}}
+$('#body').addEventListener('input',()=>{
+  if(uBase===null)uBase='';
+  if(!uT){undoS.push(uBase);if(undoS.length>200)undoS.shift();redoS=[]}
+  clearTimeout(uT);uT=setTimeout(()=>{uT=0;uBase=$('#body').value;uDraw()},800);uDraw();
+});
+function uApply(v){const b=$('#body');b.value=v;uBase=v;edited();grow();uDraw()}
+$('#btnUndo').onclick=()=>{
+  const b=$('#body');uSettle();
+  if(uBase!==b.value){uReset();toast('되돌릴 내용이 없어요');return}
+  if(!undoS.length){toast('더 되돌릴 내용이 없어요');return}
+  redoS.push(b.value);uApply(undoS.pop());
+};
+$('#btnRedo').onclick=()=>{const b=$('#body');uSettle();if(uBase!==b.value||!redoS.length){uReset();return}undoS.push(b.value);uApply(redoS.pop())};
+
 $('#chNext').onclick=()=>{if(curIdx()<cur.chapters.length-1)chGo(curIdx()+1);else addCh()};
 $('#chPick').onclick=()=>openToc();
 function addCh(){flush();cur.chapters.push(newCh());cur.body=joinCh(cur);cur.updated=Date.now();chGo(cur.chapters.length-1);toast(`${cur.chapters.length}${chUnit(cur)}을 만들었어요`);setTimeout(()=>$('#body').focus(),60)}
 function startCh(){
   flush();
   const sp=cur.body.trim()?splitByHeads(cur.body):null;
-  const msg=sp?`본문에 있는 '1${sp.unit}, 2${sp.unit}…' 줄을 찾았어요. 그 줄을 기준으로 ${sp.chs.length}개의 ${sp.unit}으로 나눠요.`:(cur.body.trim()?'지금까지 쓴 글은 1장이 되고, 2장이 새로 생겨요.':'1장부터 장 단위로 써요.');
+  const msg=sp?`본문에 있는 '1${sp.unit}, 2${sp.unit}…'${sp.chs.some(c=>c.sp)?', 프롤로그 같은':''} 줄을 찾았어요. 그 줄을 기준으로 ${sp.chs.length}개로 나눠요.${sp.chs.some(c=>c.sp)?' 프롤로그·에필로그는 번호 없이 이름만 붙어요.':''}`:(cur.body.trim()?'지금까지 쓴 글은 1장이 되고, 2장이 새로 생겨요.':'1장부터 장 단위로 써요.');
   dialog(`<h2>장으로 나누어 쓸까요?</h2><p>${msg}</p><p class="tiny">글쓰기 화면 위쪽에서 장을 넘기며 한 장씩 쓰고, 읽기 모드에서는 목차가 생겨요. 언제든 '하나로 합치기'로 되돌릴 수 있어요.</p><div class="row"><button data-close>취소</button><button class="main" id="chOk">나누기</button></div>`);
   $('#chOk').onclick=()=>{
     snapshot(cur,true);
@@ -1375,19 +1469,34 @@ function startCh(){
 function openToc(){
   flush();const i=curIdx(),c=cur.chapters[i];const tr=(cur.chTrash||[]);
   dialog(`<h2>목차</h2>
-   <div class="toc">${cur.chapters.map((x,k)=>`<button class="trow2${k===i?' on':''}" data-tg="${k}"><span>${esc(chLabel(cur,k))}</span><span class="tiny">${x.body.replace(/\s/g,'').length.toLocaleString()}자</span></button>`).join('')}</div>
+   <p class="tiny" style="margin:0 0 4px">장을 왼쪽으로 밀면 삭제 버튼이 나와요.</p><div class="toc">${cur.chapters.map((x,k)=>`<div class="swr"><button class="swdel" data-swdel="${k}" tabindex="-1">삭제</button><button class="trow2 swc${k===i?' on':''}" data-tg="${k}"><span>${esc(chLabel(cur,k))}</span><span class="tiny">${x.body.replace(/\s/g,'').length.toLocaleString()}자</span></button></div>`).join('')}</div>
    <button id="tAdd" style="width:100%;margin-top:4px">+ 새 ${chUnit(cur)}</button>
    <h3>지금 쓰는 장: ${esc(chLabel(cur,i))}</h3>
    <input id="tTitle" class="fin" maxlength="40" placeholder="장 제목 (없어도 돼요)" value="${esc(c.title||'')}" autocomplete="off">
+   <label style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="tSp" style="width:22px;height:22px" ${c.sp?'checked':''}> 번호 없이 이름만 (프롤로그, 에필로그 등)</label>
+   <button id="tSplit" style="width:100%;margin-top:8px">커서 위치에서 장 나누기</button>
+   <p class="tiny" style="margin:4px 0 0">본문에서 나누고 싶은 곳을 누른 뒤 여기를 누르면, 그 뒤의 글이 다음 장이 돼요.</p>
+   <h3>순서 바꾸기 · 삭제</h3>
    <div class="row" style="margin-top:8px"><button id="tUp" ${i===0?'disabled':''}>앞으로</button><button id="tDown" ${i===cur.chapters.length-1?'disabled':''}>뒤로</button><button id="tDel" style="color:var(--err)" ${cur.chapters.length<2?'disabled':''}>삭제</button></div>
    <h3>단위</h3><div class="seg" id="tUnit"><button data-v="장" aria-pressed="${chUnit(cur)==='장'}">1장, 2장</button><button data-v="화" aria-pressed="${chUnit(cur)==='화'}">1화, 2화</button></div>
    ${tr.length?`<h3>지운 장 <span class="tiny">(${TRASH_DAYS}일 보관)</span></h3>${tr.map((x,k)=>`<div class="trow"><span style="flex:1">${esc((x.c.title||'').trim()||'제목 없는 장')} <span class="tiny">${x.c.body.replace(/\s/g,'').length.toLocaleString()}자 · ${ago(x.t)} 지움</span></span><button data-tr="${k}">되살리기</button></div>`).join('')}`:''}
    <p></p><button id="tMerge" class="ghost" style="width:100%">하나로 합치기 (장 나누기 끄기)</button>
    <button class="main" data-close style="width:100%;margin-top:8px">닫기</button>`);
   document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{closeLayer();chGo(+b.dataset.tg)});
+  const delCh=k=>confirmDel(`'${esc(chLabel(cur,k))}'을(를) 지워요. ${TRASH_DAYS}일 동안은 목차 아래 '지운 장'에서 되살릴 수 있어요.`,()=>{(cur.chTrash=cur.chTrash||[]).push({t:Date.now(),c:cur.chapters[k]});cur.chapters.splice(k,1);cur.body=joinCh(cur);cur.updated=Date.now();const ci=curIdx();cur.chi=k<ci?ci-1:Math.min(ci,cur.chapters.length-1);chGo(cur.chi);toast('지운 장으로 옮겼어요');openToc()});
+  document.querySelectorAll('.toc [data-swdel]').forEach(b=>b.onclick=()=>{if(cur.chapters.length<2){toast('장이 하나뿐이면 지울 수 없어요. 하나로 합치기를 쓰세요');return}delCh(+b.dataset.swdel)});
   $('#tAdd').onclick=()=>{closeLayer();addCh()};
   $('#tTitle').oninput=e=>{c.title=e.target.value;cur.body=joinCh(cur);cur.updated=Date.now();persist();chBarDraw()};
   const mv=d=>{const a=cur.chapters;[a[i],a[i+d]]=[a[i+d],a[i]];cur.chi=i+d;cur.body=joinCh(cur);persist();chBarDraw();openToc()};
+  $('#tSp').onchange=e=>{c.sp=e.target.checked;if(c.sp&&!(c.title||'').trim())c.title=i===cur.chapters.length-1&&i>0?'에필로그':'프롤로그';if(!c.sp&&/^(프롤로그|에필로그)$/.test((c.title||'').trim()))c.title='';cur.body=joinCh(cur);cur.updated=Date.now();persist();chBarDraw();openToc()};
+  $('#tSplit').onclick=()=>{
+    const pos=Math.max(0,Math.min(lastCaret,c.body.length));
+    const a=c.body.slice(0,pos).replace(/\s+$/,''),b=c.body.slice(pos).replace(/^\s+/,'');
+    if(!a||!b){toast('본문 가운데에서 나눌 곳을 먼저 눌러 주세요');closeLayer();$('#body').focus();return}
+    confirmDel(`<span class="tiny">앞 장 끝:</span><br>…${esc(a.slice(-30))}<br><span class="tiny">새 장 시작:</span><br>${esc(b.slice(0,30))}…`,()=>{
+      snapshot(cur,true);c.body=a;cur.chapters.splice(i+1,0,newCh('',b));cur.body=joinCh(cur);cur.updated=Date.now();persist();chGo(i+1);toast('장을 나눴어요');
+    },'나누기','여기서 나눌까요?');
+  };
   $('#tUp').onclick=()=>mv(-1);$('#tDown').onclick=()=>mv(1);
   $('#tDel').onclick=()=>confirmDel(`'${esc(chLabel(cur,i))}'을(를) 지워요. ${TRASH_DAYS}일 동안은 목차 아래 '지운 장'에서 되살릴 수 있어요.`,()=>{(cur.chTrash=cur.chTrash||[]).push({t:Date.now(),c:cur.chapters[i]});cur.chapters.splice(i,1);cur.body=joinCh(cur);cur.updated=Date.now();chGo(Math.min(i,cur.chapters.length-1));toast('지운 장으로 옮겼어요')});
   $('#tUnit').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur.chUnit=b.dataset.v;cur.body=joinCh(cur);persist();chBarDraw();openToc()};
@@ -1455,7 +1564,7 @@ function shelfHTML(groups){
 const bookW=s=>32+Math.min(24,Math.round(s.body.length/40000*24));
 function listHTML(groups){
   return groups.map(g=>(g.label?`<div class="shlab">${esc(g.label)}</div>`:'')+g.items.map(s=>{const c=coverOf(s);const n=(s.comments||[]).length;
-    return `<button class="card" data-id="${esc(s.id)}"><span class="cbar" style="background:${c.bg}"></span><b>${esc(s.title||'제목 없음')}${s.done?' <span class="done">완성</span>':''}</b><span>${s.series?esc(s.series)+(s.vol?' '+esc(s.vol)+'권':'')+' · ':''}${fmt(s.updated)} · ${s.body.length.toLocaleString()}자${hasPlan(s.plan)?' · 설정 있음':''}${n?' · 댓글 '+n:''}</span>${s.body.trim()?`<p>${esc(s.body.slice(0,120))}</p>`:''}</button>`}).join('')).join('');
+    return `<div class="swr"><button class="swdel" data-swdel="${esc(s.id)}" tabindex="-1">삭제</button><button class="card swc" data-id="${esc(s.id)}"><span class="cbar" style="background:${c.bg}"></span><b>${esc(s.title||'제목 없음')}${s.done?' <span class="done">완성</span>':''}</b><span>${s.series?esc(s.series)+(s.vol?' '+esc(s.vol)+'권':'')+' · ':''}${fmt(s.updated)} · ${s.body.length.toLocaleString()}자${hasPlan(s.plan)?' · 설정 있음':''}${n?' · 댓글 '+n:''}</span>${s.body.trim()?`<p>${esc(s.body.slice(0,120))}</p>`:''}</button></div>`}).join('')).join('');
 }
 
 /* ---------- 13. 작품 설정의 이름은 교정에서 고유명사로 ---------- */
@@ -1549,7 +1658,7 @@ setInterval(brkTick,20e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-brkLast>10*60e3)brkUsed=0;brkLast=Date.now()}else brkTick()});
 
 /* ---------- 시작 ---------- */
-purgeTrash();renderList();
+purgeTrash();renderList();setTimeout(whatsNew,600);
 // 앱을 켜면 잠시 뒤 쉬는 틈에 사전을 미리 준비해요. 첫 교정이 빨라져요.
 warmUp(2500);
 if('serviceWorker' in navigator&&location.protocol==='https:'){
